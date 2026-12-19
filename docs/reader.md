@@ -1,6 +1,16 @@
-# From the 2019 thesis to the offline reader
+# Reader design and device tests
 
-The historical implementation combined a Java OpenCV camera, document-specific framing, OCR-B recognition, MRZ checks and a contactless chip reader. The original source also included QR-based operator login and remote submission. This edition keeps the document-reading experiment independent of that infrastructure.
+[README](../README.md) · [Changelog](../CHANGELOG.md)
+
+## What changed since 2019
+
+| Area | Historical reader | Offline edition |
+| --- | --- | --- |
+| Start | QR operator login and remote session | Choose card or passport directly |
+| Capture | Java OpenCV camera | Kotlin and CameraX for preview and analysis |
+| Recognition | OCR-B model and MRZ checks in the app | Same model with a separately testable Java parser |
+| Results | Remote submission | Local review without Internet permission |
+| Chip | Experimental Java NFC reader | Retained with the original trust limitations |
 
 ## Design choices
 
@@ -10,6 +20,8 @@ The historical implementation combined a Java OpenCV camera, document-specific f
 - The original chip reader and certificate code remain experimental. A read and a successful verification are distinct outcomes.
 
 ## Device checklist
+
+These scenarios still need a physical Android device. Use the [synthetic examples](fixtures.svg) to check line lengths. For camera tests, place matching OCR-B text in a correctly proportioned test layout. A chip read requires an authorized NFC specimen.
 
 | Test | Expected observation |
 | --- | --- |
