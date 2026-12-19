@@ -41,10 +41,6 @@ public class FrontPicActivity extends AppCompatActivity {
     }
 
     private void startScan() {
-        MainActivity.isPE = passport;
-        MainActivity.REQUEST_TYPE = passport ? MainActivity.REAR_PIC_REQUEST : MainActivity.FRONT_PIC_REQUEST;
-        ShowPreviewActivity.fotoFronte = null;
-        ShowPreviewActivity.fotoRetro = null;
-        startActivity(new Intent(this, MainActivity.class));
+        startActivity(new Intent(this, MainActivity.class).putExtra("passport", passport));
     }
 }

@@ -1,19 +1,11 @@
 <resources>
     <string name="app_name">scanMRZ</string>
-
-    <!-- TODO: Remove or change this placeholder text -->
-    <string name="hello_blank_fragment">Hello blank fragment</string>
-    <string name="dialog_fire_missiles">Fire Missiles?</string>
-    <string name="fire">FAYA!</string>
-    <string name="cancel">Runaway</string>
-    <string name="title_activity_login">Sign in</string>
-    <string name="prompt_email">Email</string>
-    <string name="prompt_password">Password</string>
-    <string name="action_sign_in">Sign in or register</string>
-    <string name="action_sign_in_short">Sign in</string>
-    <string name="welcome">"Welcome !"</string>
-    <string name="invalid_username">Not a valid username</string>
-    <string name="invalid_password">Password must be >5 characters</string>
-    <string name="login_failed">"Login failed"</string>
     <string name="camera_required">Consenti l’accesso alla fotocamera per scansionare il documento.</string>
+    <string name="preview_label">Anteprima del documento</string>
+    <string name="retake">Riprova</string>
+    <string name="confirm">Conferma</string>
+    <string name="capture">Scatta</string>
+    <string name="front">Inquadra il fronte della carta</string>
+    <string name="scan">Inquadra il documento con la MRZ in basso. Scatto automatico.</string>
+    <string name="scan_error">Impossibile inizializzare la scansione. Torna indietro e riprova.</string>
 </resources>
