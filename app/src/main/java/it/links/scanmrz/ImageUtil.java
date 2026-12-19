@@ -19,7 +19,7 @@ import com.gemalto.jp2.JP2Decoder;
 public class ImageUtil {
 
     public static final String TAG = "m.recupero";
-    public static byte[] m_pbtPhoto;
+    private byte[] m_pbtPhoto;
     int lenDo = 0;
     int lenHdrLength = 0;
     int lenLength = 0;
@@ -35,7 +35,7 @@ public class ImageUtil {
     }
 
     @SuppressLint({"NewApi"})
-    public boolean parse(byte[] bArr) throws Exception {
+    public boolean parse(byte[] bArr, Mrz mrz) throws Exception {
         System.out.println("INIT ---> parsing DG2");
         this.m_dg2 = new byte[bArr.length];
         System.arraycopy(bArr, 0, this.m_dg2, 0, this.m_dg2.length);
@@ -76,7 +76,7 @@ public class ImageUtil {
                                         if (this.lenDo != 0) {
                                             m_pbtPhoto = new byte[this.lenDo];
                                             System.arraycopy(this.m_dg2, i3 + 1, m_pbtPhoto, 0, m_pbtPhoto.length);
-                                            MainActivity.mrz.setFoto(getFotoBase64());
+                                            mrz.setFoto(getFotoBase64());
                                             return true;
                                         }
                                         System.out.println("Errore parsing DG2_8");
@@ -106,7 +106,7 @@ public class ImageUtil {
         }
     }
 
-    public static Bitmap getFotoBase64() throws Exception {
+    public Bitmap getFotoBase64() throws Exception {
         Bitmap bitmap;
         new ByteArrayOutputStream();
         try {
@@ -117,12 +117,6 @@ public class ImageUtil {
             } else {
                 //bitmap = JJ2000Frontend.decode(image);
                 bitmap = new JP2Decoder(image).decode();
-                StringBuilder sb = new StringBuilder();
-                sb.append("foto dg2: ");
-                sb.append(m_pbtPhoto.length);
-                sb.append("  idCarta:");
-                sb.append(MainActivity.mrz.getIdCarta());
-                Log.i("m.recupero", sb.toString());
                 if (bitmap == null) {
                     return null;
                 }

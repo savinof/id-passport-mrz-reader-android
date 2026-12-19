@@ -43,8 +43,6 @@ import java.util.Map;
 
 import javax.security.auth.x500.X500Principal;
 
-import it.links.scanmrz.utilities.CheckSession;
-import it.links.scanmrz.utilities.SendData;
 
 
 public class nfcReader extends AppCompatActivity implements NfcAdapter.ReaderCallback {
@@ -54,10 +52,12 @@ public class nfcReader extends AppCompatActivity implements NfcAdapter.ReaderCal
     public DG11File dg11;
     public DG12File dg12;
     private TextView textview;
-    public static Map<Integer, byte[]> dgMap;
+    private Map<Integer, byte[]> dgMap;
+    private Mrz mrz;
+    private boolean passport;
     public SODFile sod;
     Map<Integer, byte []> ceneri;
-    public static VerificaCertificati verificaCertificati;
+    private VerificaCertificati verificaCertificati;
 
     private static final String TAG = "e.nfcReader";
     public ProgressBar bar;
@@ -73,20 +73,29 @@ public class nfcReader extends AppCompatActivity implements NfcAdapter.ReaderCal
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
         setContentView(R.layout.activity_nfc_reader);
+        Intent scan = getIntent();
+        passport = scan.getBooleanExtra("passport", false);
+        try {
+            mrz = new Mrz(scan.getStringExtra("number"), scan.getStringExtra("birth"), scan.getStringExtra("expiry"));
+            mrz.setDataNascitaString(scan.getStringExtra("birth"));
+            mrz.setDataScadenzaString(scan.getStringExtra("expiry"));
+        } catch (Exception invalidScan) {
+            finish();
+            return;
+        }
 
-        CheckSession checkSession = new CheckSession(getApplicationContext());
-        checkSession.check();
 
         textview = (TextView) findViewById(R.id.textView);
         textInfo = (TextView) findViewById(R.id.textInfo);
         btnCertificati = (Button) findViewById(R.id.button);
-        /*textview.setText("Id carta: " + MainActivity.mrz.getIdCarta() + '\n' +
-                "Data di nascita: " + MainActivity.mrz.getDataNascita() + '\n' +
-                "Data di scadenza: " + MainActivity.mrz.getDataScadenza() + '\n');*/
+        /*textview.setText("Id carta: " + mrz.getIdCarta() + '\n' +
+                "Data di nascita: " + mrz.getDataNascita() + '\n' +
+                "Data di scadenza: " + mrz.getDataScadenza() + '\n');*/
         bar = (ProgressBar) findViewById(R.id.progressBar);
         bar.setVisibility(View.VISIBLE);
-        textInfo.setText("WAITING NFC TAG");
+        runOnUiThread(() -> textInfo.setText("WAITING NFC TAG"));
         //bar.setProgress(5);
 
     }
@@ -96,48 +105,40 @@ public class nfcReader extends AppCompatActivity implements NfcAdapter.ReaderCal
         //sull'onResume dell'activity viene instanziato l'oggetto adapter e viene registrato l'evento
         super.onResume();
         nfcAdapter = NfcAdapter.getDefaultAdapter(this);
+        if (isFinishing() || dg1 != null) return;
+        if (nfcAdapter == null || !nfcAdapter.isEnabled()) {
+            textInfo.setText("Attiva NFC e riapri la schermata.");
+            return;
+        }
         nfcAdapter.enableReaderMode(this, this, NfcAdapter.FLAG_READER_NFC_A | NfcAdapter.FLAG_READER_NFC_B |  NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK, null);
         imgUtil = new ImageUtil();
     }
 
-    public void onClickBtn(View v)
-    {
-        DialogFragment newFragment = new CertificatiFragment();
-        newFragment.show(getSupportFragmentManager(), "missiles");
-        /*Intent intent = new Intent(this, QrCodeScannerActivity.class);
-        startActivityForResult(intent, 1);*/
+    @Override
+    public void onPause() {
+        if (nfcAdapter != null) nfcAdapter.disableReaderMode(this);
+        super.onPause();
     }
 
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        Log.i("QRCODE","tornato");
-            if (resultCode == RESULT_OK) {
-                // The user picked a contact.
-                // The Intent's data Uri identifies which contact was selected.
-
-                String code = data.getStringExtra("QRCODE");
-                Log.i("QRCODE", code);
-                // Do something with the contact here (bigger example below)
-            }
+    public void onClickBtn(View v) {
+        if (verificaCertificati != null) {
+            new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("Certificato di riferimento")
+                    .setMessage(verificaCertificati.toString())
+                    .setPositiveButton(android.R.string.ok, null).show();
+        }
     }
 
-
-    //metodo listener invocato quando si appoggia il documento al terminale
     @Override
-    public void onTagDiscovered(Tag tag) {
-        String infoTag[] = null;
-        try {
-            infoTag = tag.getTechList();//si recuperano le informazioni del tag
-        }catch(Exception exc){exc.printStackTrace();}
-
-        IsoDep isoDep = IsoDep.get(tag);//l'oggetto IsoDep implementa la specifica  ISO-DEP (ISO 14443-4)
-        // per le operazioni di I/O verso il chip
-
+    public synchronized void onTagDiscovered(Tag tag) {
+        IsoDep isoDep = IsoDep.get(tag);
+        if (isoDep == null || mrz == null) return;
         PassportService ps = null;
-        //alcuni controlli sul flusso
-        if(MainActivity.mrz != null) try {
+        try {
+            dg1 = null;
+            dg11 = null;
+            dg12 = null;
+            imgUtil = new ImageUtil();
             CardService cs = CardService.getInstance(isoDep);
 
             ps = new PassportService(cs);
@@ -147,47 +148,51 @@ public class nfcReader extends AppCompatActivity implements NfcAdapter.ReaderCal
             BACKeySpec bacKey = new BACKeySpec() {
                 @Override
                 public String getDocumentNumber() {
-                    return MainActivity.mrz.getIdCarta();
+                    return mrz.getIdCarta();
                 }
 
                 @Override
                 public String getDateOfBirth() {
-                    return MainActivity.mrz.getDataNascitaString();
+                    return mrz.getDataNascitaString();
                 }
 
                 @Override
                 public String getDateOfExpiry() {
-                    return MainActivity.mrz.getDataScadenzaString();
+                    return mrz.getDataScadenzaString();
                 }
             };
             bar.setProgress(5);
-            textInfo.setText("INIT BAC");
+            runOnUiThread(() -> textInfo.setText("INIT BAC"));
             ps.doBAC(bacKey);
             bar.setProgress(15);
-            textInfo.setText("BAC OK");
+            runOnUiThread(() -> textInfo.setText("BAC OK"));
             readDg(ps);
 
-        } catch (Exception e) {
-            Log.i("PROVA", e.getMessage());
-        } finally {
-        try {
-            ps.close();
+            if (dg1 == null) throw new java.io.IOException("Missing DG1");
+            boolean verified = false;
+            try {
+                validate();
+                verified = verificaCertificati.getEsitoFinale() == 1;
+            } catch (Exception unsupported) {
+                verificaCertificati = null;
+            }
+            final boolean result = verified;
             popData();
-            validate();
-            bar.setVisibility(View.INVISIBLE);
-            textInfo.setVisibility(View.INVISIBLE);
-            btnCertificati.setVisibility(View.VISIBLE);
-
-        } catch (Exception ex) {
-            ex.printStackTrace();
+            runOnUiThread(() -> {
+                nfcAdapter.disableReaderMode(this);
+                bar.setVisibility(View.INVISIBLE);
+                textInfo.setText(result ? "Controlli locali completati" : "Dati letti · autenticità non verificata");
+                if (verificaCertificati != null) btnCertificati.setVisibility(View.VISIBLE);
+            });
+        } catch (Exception failedRead) {
+            dg1 = null;
+            runOnUiThread(() -> textInfo.setText("Lettura non riuscita. Riprova."));
+        } finally {
+            if (ps != null) ps.close();
         }
     }
-        else
-            Log.i("NFC","Prima devi eseguire la scansione dell' MRZ, dopo avvicinare la carta al dispositivo.");
 
-    }
-
-    public void readDg(PassportService ps){
+    public void readDg(PassportService ps) throws Exception {
         InputStream streamDati = null;
         InputStream streamHash = null;
 
@@ -198,11 +203,11 @@ public class nfcReader extends AppCompatActivity implements NfcAdapter.ReaderCal
             sod = (SODFile) LDSFileUtil.getLDSFile(PassportService.EF_SOD, streamDati);
             ceneri = sod.getDataGroupHashes();
             bar.setProgress(20);
-            textInfo.setText("READ DATA GROUPS");
+            runOnUiThread(() -> textInfo.setText("READ DATA GROUPS"));
             for (Integer i : ceneri.keySet()) {
                 switch (i) {
                     case 1:
-                        textInfo.setText("READ MRZ");
+                        runOnUiThread(() -> textInfo.setText("READ MRZ"));
                         streamHash = ps.getInputStream(PassportService.EF_DG1);
                         dgMap.put(i, AppUtil.getSha1(AppUtil.readBytes(streamHash)));
                         streamDati = ps.getInputStream(PassportService.EF_DG1);
@@ -210,11 +215,11 @@ public class nfcReader extends AppCompatActivity implements NfcAdapter.ReaderCal
                         bar.setProgress(25);
                         break;
                     case 2:
-                        textInfo.setText("READ PIC");
+                        runOnUiThread(() -> textInfo.setText("READ PIC"));
                         streamHash = ps.getInputStream(PassportService.EF_DG2);
                         dgMap.put(i, AppUtil.getSha1(AppUtil.readBytes(streamHash)));
                         streamDati = ps.getInputStream(PassportService.EF_DG2);
-                        imgUtil.parse(AppUtil.readBytes(streamDati));
+                        imgUtil.parse(AppUtil.readBytes(streamDati), mrz);
                         bar.setProgress(30);
                         break;
                     case 3:
@@ -257,7 +262,7 @@ public class nfcReader extends AppCompatActivity implements NfcAdapter.ReaderCal
                         bar.setProgress(70);
                         break;
                     case 11:
-                        textInfo.setText("READ DETAILS");
+                        runOnUiThread(() -> textInfo.setText("READ DETAILS"));
                         streamHash = ps.getInputStream(PassportService.EF_DG11);
                         dgMap.put(i, AppUtil.getSha1(AppUtil.readBytes(streamHash)));
                         streamDati = ps.getInputStream(PassportService.EF_DG11);
@@ -284,31 +289,20 @@ public class nfcReader extends AppCompatActivity implements NfcAdapter.ReaderCal
                 }
             }
 
-        } catch (Exception e) {
-            e.printStackTrace();
         } finally {
-            try {
-                streamDati.close();
-                streamHash.close();
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
+            if (streamDati != null) streamDati.close();
+            if (streamHash != null) streamHash.close();
         }
-
     }
 
     public void validate() throws Exception {
         verificaCertificati = new VerificaCertificati();
-        textInfo.setText("VALIDATION");
+        runOnUiThread(() -> textInfo.setText("VALIDATION"));
 
         // verifico doc signature certificate
         X509Certificate dsc = sod.getDocSigningCertificate();
         dsc.checkValidity();
-        if(!sod.checkDocSignature(dsc)) {
-            Log.i(TAG, "impossibile verificare doc signature");
-        } else {
-            Log.i(TAG, "doc signature certificate ok");
-        }
+        if (!sod.checkDocSignature(dsc)) return;
 
         // recupero country signing certification authority
         InputStream ims = getAssets().open("CSCA03.cer");
@@ -326,15 +320,8 @@ public class nfcReader extends AppCompatActivity implements NfcAdapter.ReaderCal
         pKIXParameters.setRevocationEnabled(false);
         pKIXCertPathValidatorResult = (PKIXCertPathValidatorResult) instance2.validate(generateCertPath, pKIXParameters);
         X509Certificate trustedCert = pKIXCertPathValidatorResult.getTrustAnchor().getTrustedCert();
-        try{
-            trustedCert.checkValidity();
-        } catch (Exception e) {
-            Log.i(TAG,e.getMessage());
-        }finally {
-            verificaCertificati.setEsitoFinale(1);
-        }
-
-        //comparaDate(x509Certificate.getNotAfter(), mrz.getDataScadenza());
+        trustedCert.checkValidity();
+        verificaCertificati.setEsitoFinale(1);
 
         // verifico hash dg
         for (Integer i : dgMap.keySet()) {
@@ -369,19 +356,19 @@ public class nfcReader extends AppCompatActivity implements NfcAdapter.ReaderCal
 
     }
     public void popData() {
-        MainActivity.mrz.setCognome(dg1.getMRZInfo().getPrimaryIdentifier());
-        MainActivity.mrz.setNome(dg1.getMRZInfo().getSecondaryIdentifier());
-        MainActivity.mrz.setSesso(dg1.getMRZInfo().getGender().toString());
-        MainActivity.mrz.setCittadinanza(dg1.getMRZInfo().getNationality());
-        MainActivity.mrz.setDocType(Integer.toString(dg1.getMRZInfo().getDocumentType()));
+        mrz.setCognome(dg1.getMRZInfo().getPrimaryIdentifier());
+        mrz.setNome(dg1.getMRZInfo().getSecondaryIdentifier());
+        mrz.setSesso(dg1.getMRZInfo().getGender().toString());
+        mrz.setCittadinanza(dg1.getMRZInfo().getNationality());
+        mrz.setDocType(Integer.toString(dg1.getMRZInfo().getDocumentType()));
 
         try {
-            MainActivity.mrz.setMrz(dg1.getMRZInfo().toString().replaceAll("\\s", ""));
+            mrz.setMrz(dg1.getMRZInfo().toString().replaceAll("\\s", ""));
         } catch (Exception e) {
-            e.printStackTrace();
+            throw new IllegalStateException("Invalid DG1");
         }
 
-        MainActivity.mrz.setDataNascita(MainActivity.mrz.getDataNascita());
+        mrz.setDataNascita(mrz.getDataNascita());
 
         runOnUiThread(new Runnable() {
 
@@ -389,36 +376,33 @@ public class nfcReader extends AppCompatActivity implements NfcAdapter.ReaderCal
             public void run() {
 
                 ImageView imageView = findViewById(R.id.imageView);
-                imageView.setImageBitmap(MainActivity.mrz.getFoto());
-                textview.setText("Id carta: " + MainActivity.mrz.getIdCarta() + '\n' +
-                "Data di nascita: " + MainActivity.mrz.getDataNascita() + '\n' +
-                "Data di scadenza: " + MainActivity.mrz.getDataScadenza() + '\n');
+                imageView.setImageBitmap(mrz.getFoto());
+                textview.setText("Id carta: " + mrz.getIdCarta() + '\n' +
+                "Data di nascita: " + mrz.getDataNascita() + '\n' +
+                "Data di scadenza: " + mrz.getDataScadenza() + '\n');
                 textview.append(
-                        "Nome: " + MainActivity.mrz.getNome() + "\n" +
-                                "Cognome: " + MainActivity.mrz.getCognome() + "\n" +
-                                "Sesso: " + MainActivity.mrz.getSesso() + "\n" +
-                                "Nazionalità: " + MainActivity.mrz.getCountry() + "\n" +
-                                "DocType: " + MainActivity.mrz.getDocType() + "\n"
+                        "Nome: " + mrz.getNome() + "\n" +
+                                "Cognome: " + mrz.getCognome() + "\n" +
+                                "Sesso: " + mrz.getSesso() + "\n" +
+                                "Nazionalità: " + mrz.getCountry() + "\n" +
+                                "DocType: " + mrz.getDocType() + "\n"
                 );
-                if (!MainActivity.isPE) {
-                    MainActivity.mrz.setCf(dg11.getPersonalNumber());
-                    MainActivity.mrz.setLuogoDiNascita(dg11.getPlaceOfBirth());
-                    MainActivity.mrz.setResidenza(dg11.getPermanentAddress());
-                    MainActivity.mrz.setAuthority(dg12.getIssuingAuthority());
-                    MainActivity.mrz.setEmissione(dg12.getDateOfIssue().toString());
+                if (!passport && dg11 != null && dg12 != null) {
+                    mrz.setCf(dg11.getPersonalNumber());
+                    if (dg11.getPlaceOfBirth() != null) mrz.setLuogoDiNascita(dg11.getPlaceOfBirth());
+                    if (dg11.getPermanentAddress() != null) mrz.setResidenza(dg11.getPermanentAddress());
+                    mrz.setAuthority(dg12.getIssuingAuthority());
+                    mrz.setEmissione(String.valueOf(dg12.getDateOfIssue()));
                     textview.append(
-                            "Cod Fiscale: " + MainActivity.mrz.getCf() + "\n" +
-                                    "Luogo di nascita: " + MainActivity.mrz.getLuogoDiNascita() + "\n" +
-                                    "Residenza: " + MainActivity.mrz.getResidenza() + "\n" +
+                            "Cod Fiscale: " + mrz.getCf() + "\n" +
+                                    "Luogo di nascita: " + mrz.getLuogoDiNascita() + "\n" +
+                                    "Residenza: " + mrz.getResidenza() + "\n" +
                                     "Issuing Authority: " + dg12.getIssuingAuthority() + "\n" +
                                     "Date of issue: " + dg12.getDateOfIssue() + "\n"
                     );
 
                 }
 
-                SendData sendData = new SendData(getApplicationContext());
-                sendData.prova();
-                //sendData.uploadImage(sendData.compress(ShowPreviewActivity.fotoRetro));
             }
         });
 

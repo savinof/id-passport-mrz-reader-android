@@ -298,3 +298,4 @@ $RECYCLE.BIN/
 # AWS
 .aws-sam
 deploy.sh
+.kotlin/

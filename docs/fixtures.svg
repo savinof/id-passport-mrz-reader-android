@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="430" viewBox="0 0 920 430" font-family="Arial, sans-serif"><title>Synthetic MRZ examples</title><desc>Illustration of the card and passport test strings in MrzFieldsTest.</desc>
+<rect x="0" y="0" width="920" height="430" rx="18" fill="#10283B"/>
+<text x="34" y="45" font-size="26" fill="white" font-weight="700">MRZ test fixtures</text>
+<text x="636" y="44" font-size="20" fill="#75E7CA" font-weight="700" font-family="DejaVu Sans Mono,monospace">SYNTHETIC DATA</text>
+<rect x="25" y="69" width="870" height="172" rx="12" fill="#F4F9FA"/>
+<text x="48" y="103" font-size="21" fill="#08776E" font-weight="700" font-family="DejaVu Sans Mono,monospace">TD1</text>
+<text x="128" y="103" font-size="20" fill="#435B6B" font-weight="400">Identity card   /   3 × 30</text>
+<text x="48" y="145" font-size="28" fill="#10283B" font-weight="400" font-family="DejaVu Sans Mono,monospace">I&lt;UTOD231458907&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</text>
+<text x="48" y="181" font-size="28" fill="#10283B" font-weight="400" font-family="DejaVu Sans Mono,monospace">7408122F1204159UTO&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;6</text>
+<text x="48" y="217" font-size="28" fill="#10283B" font-weight="400" font-family="DejaVu Sans Mono,monospace">ERIKSSON&lt;&lt;ANNA&lt;MARIA&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</text>
+<rect x="25" y="257" width="870" height="147" rx="12" fill="#F4F9FA"/>
+<text x="48" y="291" font-size="21" fill="#08776E" font-weight="700" font-family="DejaVu Sans Mono,monospace">TD3</text>
+<text x="128" y="291" font-size="20" fill="#435B6B" font-weight="400">Passport   /   2 × 44</text>
+<text x="48" y="333" font-size="28" fill="#10283B" font-weight="400" font-family="DejaVu Sans Mono,monospace">P&lt;UTOERIKSSON&lt;&lt;ANNA&lt;MARIA&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</text>
+<text x="48" y="369" font-size="28" fill="#10283B" font-weight="400" font-family="DejaVu Sans Mono,monospace">L898902C36UTO7408122F1204159ZE184226B&lt;&lt;&lt;&lt;&lt;10</text>
+</svg>
