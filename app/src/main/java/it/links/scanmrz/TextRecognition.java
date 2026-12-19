@@ -67,7 +67,6 @@ public class TextRecognition extends AsyncTask<Map<String, Object>, Void, Void> 
             Utils.matToBitmap(mat, createBitmap);
             AnalisiOcr.baseApi.setImage(createBitmap);
             recognizedText = AnalisiOcr.baseApi.getUTF8Text().trim();
-            Log.i("RECGNIZEDTEXT", recognizedText);
             AnalisiOcr.setTestoTradotto(recognizedText);
         } catch (Exception e) {
             e.printStackTrace();

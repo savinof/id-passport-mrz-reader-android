@@ -8,8 +8,8 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.util.Log;
 
-import org.opencv.android.BaseLoaderCallback;
-import org.opencv.android.LoaderCallbackInterface;
+
+
 import org.opencv.android.OpenCVLoader;
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -48,7 +48,6 @@ import org.opencv.core.Rect;
 import org.opencv.core.Scalar;
 import org.opencv.imgproc.Imgproc;
 
-import it.links.scanmrz.utilities.CheckSession;
 
 public class MainActivity extends AppCompatActivity implements CvCameraViewListener2, OnTouchListener{
 
@@ -79,39 +78,22 @@ public class MainActivity extends AppCompatActivity implements CvCameraViewListe
 
     public static Mrz mrz = new Mrz();
 
-    private BaseLoaderCallback mLoaderCallback = new BaseLoaderCallback(this) {
-        @Override
-        public void onManagerConnected(int status) {
-            switch (status) {
-                case LoaderCallbackInterface.SUCCESS:
-                {
-                    Log.i(TAG, "OpenCV loaded successfully");
-                    mOpenCvCameraView.enableView();
-                    mOpenCvCameraView.setOnTouchListener(MainActivity.this);
-
-                } break;
-                default:
-                {
-                    super.onManagerConnected(status);
-                } break;
-            }
-        }
-    };
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         this.activity = this;
         setContentView(R.layout.activity_main);
-        CheckSession checkSession = new CheckSession(getApplicationContext());
-        checkSession.check();
-        Log.d("verify",String.valueOf(OpenCVLoader.initDebug()));
+        if (!OpenCVLoader.initLocal()) {
+            finish();
+            return;
+        }
 //        requestWindowFeature(Window.FEATURE_NO_TITLE); //will hide the title
 //        getSupportActionBar().hide(); // hide the title bar
         this.getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,
                 WindowManager.LayoutParams.FLAG_FULLSCREEN); //enable full screen
         //getWindow().setFlags(1024, 1024);
         this.mOpenCvCameraView = (JavaCamera) findViewById(R.id.mrz_activity_java_surface_view);
+        mOpenCvCameraView.setCameraPermissionGranted();
         this.mOpenCvCameraView.setCvCameraViewListener((CvCameraViewListener2) this);
         //this.mOpenCvCameraView.setVisibility(SurfaceView.VISIBLE);
         this.mOpenCvCameraView.setOnTouchListener(this);
@@ -138,13 +120,6 @@ public class MainActivity extends AppCompatActivity implements CvCameraViewListe
     public void onResume() {
         Log.i(TAG, "onResume MRZPE");
         super.onResume();
-        if (!OpenCVLoader.initDebug()) {
-            Log.d(TAG, "Internal OpenCV library not found. Using OpenCV Manager for initialization");
-            OpenCVLoader.initAsync(OpenCVLoader.OPENCV_VERSION_3_0_0, this, mLoaderCallback);
-        } else {
-            Log.d(TAG, "OpenCV library found inside package. Using it!");
-            mLoaderCallback.onManagerConnected(LoaderCallbackInterface.SUCCESS);
-        }
         AnalisiOcr.mrz = null;
         mrz = null;
         AnalisiOcr.trovato = false;

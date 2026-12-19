@@ -16,7 +16,6 @@ import org.opencv.core.Rect;
 import org.opencv.core.Scalar;
 import org.opencv.imgproc.Imgproc;
 
-import it.links.scanmrz.utilities.CheckSession;
 
 public class ShowPreviewActivity extends AppCompatActivity implements View.OnClickListener {
 
@@ -27,8 +26,6 @@ public class ShowPreviewActivity extends AppCompatActivity implements View.OnCli
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_show_preview);
 
-        CheckSession checkSession = new CheckSession(getApplicationContext());
-        checkSession.check();
 
         Button btnOk = findViewById(R.id.btnOk);
         btnOk.setOnClickListener(this);

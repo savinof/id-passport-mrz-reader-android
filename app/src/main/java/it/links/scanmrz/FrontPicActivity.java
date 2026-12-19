@@ -1,81 +1,50 @@
 package it.links.scanmrz;
 
-import androidx.appcompat.app.AppCompatActivity;
-
-import android.app.Activity;
-import android.content.BroadcastReceiver;
-import android.content.Context;
+import android.Manifest;
 import android.content.Intent;
-import android.content.IntentFilter;
-import android.media.MediaPlayer;
+import android.content.pm.PackageManager;
 import android.os.Bundle;
-import android.util.Log;
-import android.view.View;
-import android.widget.Button;
+import android.widget.Toast;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 
-import com.android.volley.Request;
-import com.android.volley.RequestQueue;
-import com.android.volley.Response;
-import com.android.volley.VolleyError;
-import com.android.volley.toolbox.JsonObjectRequest;
-import com.android.volley.toolbox.StringRequest;
-import com.android.volley.toolbox.Volley;
-
-import org.json.JSONObject;
-
-import java.io.InputStream;
-import java.net.URL;
-import java.net.URLConnection;
-import java.util.HashMap;
-import java.util.Map;
-
-import it.links.scanmrz.utilities.CheckSession;
-
-public class FrontPicActivity extends AppCompatActivity implements View.OnClickListener {
-
+public class FrontPicActivity extends AppCompatActivity {
+    private boolean passport;
+    private final ActivityResultLauncher<String> camera = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(), granted -> {
+                if (granted) startScan();
+                else Toast.makeText(this, R.string.camera_required, Toast.LENGTH_LONG).show();
+            });
 
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        if (state != null) passport = state.getBoolean("passport");
         setContentView(R.layout.activity_front_pic);
-
-        CheckSession checkSession = new CheckSession(getApplicationContext());
-        checkSession.check();
-
-        Button btnCie = findViewById(R.id.btnCie);
-        btnCie.setOnClickListener(this);
-        Button btnPe = findViewById(R.id.btnPe);
-        btnPe.setOnClickListener(this);
-
-        String message = getIntent().getStringExtra("QRCODE");
-        Log.i("RESPONSE", QrCodeScannerActivity.userData.getName());
-
+        findViewById(R.id.btnCie).setOnClickListener(v -> choose(false));
+        findViewById(R.id.btnPe).setOnClickListener(v -> choose(true));
     }
 
     @Override
-    protected void onStop() {
-        super.onStop();
+    protected void onSaveInstanceState(Bundle state) {
+        state.putBoolean("passport", passport);
+        super.onSaveInstanceState(state);
     }
 
-    @Override
-    public void onClick(View view) {
-        // Perform action on click
-        Intent intent;
-        switch(view.getId()) {
-            case R.id.btnCie:
+    private void choose(boolean isPassport) {
+        passport = isPassport;
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+                == PackageManager.PERMISSION_GRANTED) startScan();
+        else camera.launch(Manifest.permission.CAMERA);
+    }
 
-                MainActivity.isPE = false;
-                MainActivity.REQUEST_TYPE = MainActivity.FRONT_PIC_REQUEST;
-                intent = new Intent(this, MainActivity.class);
-                startActivity(intent);
-                break;
-            case R.id.btnPe:
-
-                MainActivity.isPE = true;
-                MainActivity.REQUEST_TYPE = MainActivity.REAR_PIC_REQUEST;
-                intent = new Intent(this, MainActivity.class);
-                startActivity(intent);
-                break;
-        }
+    private void startScan() {
+        MainActivity.isPE = passport;
+        MainActivity.REQUEST_TYPE = passport ? MainActivity.REAR_PIC_REQUEST : MainActivity.FRONT_PIC_REQUEST;
+        ShowPreviewActivity.fotoFronte = null;
+        ShowPreviewActivity.fotoRetro = null;
+        startActivity(new Intent(this, MainActivity.class));
     }
 }

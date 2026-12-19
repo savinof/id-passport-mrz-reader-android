@@ -43,8 +43,6 @@ import java.util.Map;
 
 import javax.security.auth.x500.X500Principal;
 
-import it.links.scanmrz.utilities.CheckSession;
-import it.links.scanmrz.utilities.SendData;
 
 
 public class nfcReader extends AppCompatActivity implements NfcAdapter.ReaderCallback {
@@ -75,8 +73,6 @@ public class nfcReader extends AppCompatActivity implements NfcAdapter.ReaderCal
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_nfc_reader);
 
-        CheckSession checkSession = new CheckSession(getApplicationContext());
-        checkSession.check();
 
         textview = (TextView) findViewById(R.id.textView);
         textInfo = (TextView) findViewById(R.id.textInfo);
@@ -104,25 +100,7 @@ public class nfcReader extends AppCompatActivity implements NfcAdapter.ReaderCal
     {
         DialogFragment newFragment = new CertificatiFragment();
         newFragment.show(getSupportFragmentManager(), "missiles");
-        /*Intent intent = new Intent(this, QrCodeScannerActivity.class);
-        startActivityForResult(intent, 1);*/
     }
-
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        Log.i("QRCODE","tornato");
-            if (resultCode == RESULT_OK) {
-                // The user picked a contact.
-                // The Intent's data Uri identifies which contact was selected.
-
-                String code = data.getStringExtra("QRCODE");
-                Log.i("QRCODE", code);
-                // Do something with the contact here (bigger example below)
-            }
-    }
-
 
     //metodo listener invocato quando si appoggia il documento al terminale
     @Override
@@ -416,9 +394,6 @@ public class nfcReader extends AppCompatActivity implements NfcAdapter.ReaderCal
 
                 }
 
-                SendData sendData = new SendData(getApplicationContext());
-                sendData.prova();
-                //sendData.uploadImage(sendData.compress(ShowPreviewActivity.fotoRetro));
             }
         });
 
